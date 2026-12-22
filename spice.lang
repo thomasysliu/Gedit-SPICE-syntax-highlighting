@@ -40,8 +40,11 @@
 					</include>
 				</context>
 
+				<!-- * is a comment only at the start of a line. $ can be part of a name (N1$2), so it is a comment
+				     only after a blank, a comma or a number (1k$comment, up to 7 characters are checked). -->
+				<define-regex id="after-number">(?&lt;=[\s=,]\d|[\s=,]\d[\w.]|[\s=,]\d[\w.]{2}|[\s=,]\d[\w.]{3}|[\s=,]\d[\w.]{4}|[\s=,]\d[\w.]{5}|[\s=,]\d[\w.]{6})</define-regex>
 				<context id="comment" style-ref="comment">
-					<start>(\*|\;|\$)</start>
+					<start>(^[ \t]*\*|;|(?&lt;![^\s,])\$|\%{after-number}\$)</start>
 					<end>$</end>
 
 					<include>
