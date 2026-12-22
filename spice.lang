@@ -30,8 +30,9 @@
 				<define-regex id="values">[-+]?((((\.|[0-9]+)\.?)([0-9]*)([eE][-+]?[0-9]+)?[fpnumcdhkxMegGTAVWFHzHSsC]{0,3})|([0-9]+[fpnumcdhkMegxGTAVWFHzHSsC]{1,3}))</define-regex>
 
 				<!-- Comments -->
-				<context id="comment-firstline" once-only="true" end-at-line-end="true" style-ref="comment">
-					<start>^</start>
+				<!-- The first line is the title, except in library files, which start with a dot command (but .TITLE is a title) -->
+				<context id="comment-firstline" first-line-only="true" end-at-line-end="true" style-ref="comment">
+					<start>^(?![ \t]*\.(?!title\b)[a-z])</start>
 					<end>$</end>
 
 					<include>
