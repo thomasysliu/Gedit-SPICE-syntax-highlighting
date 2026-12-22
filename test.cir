@@ -192,4 +192,15 @@ R1 1 2 1k ; PSpice
 R1 1 2 1k $ HSPICE
 .param TESTPARAM = 1k$HSPICE also allows it right after a number.
 
+
+** Parentheses
+* Continued Lines
+V1 in 0 PWL(0 0
+* Comments and blank lines can be in between.
+
++ 1u 5)
+* Missing Parenthesis (must not affect the next line)
+V1 in 0 SIN(0 1 1k
+R1 in out 1k
+
 .end

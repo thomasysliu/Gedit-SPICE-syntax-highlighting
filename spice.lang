@@ -102,14 +102,15 @@
 					</include>
 				</context>
 
-				<context id="param-value5" end-at-line-end="true" style-ref="string">
+				<!-- Also ends at a line that is not a continuation, a comment or blank, in case ) is missing -->
+				<context id="param-value5" style-ref="string">
 					<start>(v|i)?\(</start>
-					<end>\)</end>
+					<end>\)|^(?![ \t]*([+*;$]|$))</end>
 
 					<include>
+						<context ref="comment"/>
 						<context id="line-continue" style-ref="preprocessor">
-							<start>$</start>
-							<end>^\+</end>
+							<match>^[ \t]*\+</match>
 						</context>
 						<context ref="escaped-character"/>
 						<context ref="values" />
