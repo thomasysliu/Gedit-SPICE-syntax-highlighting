@@ -168,19 +168,72 @@
 					<keyword>plot</keyword>
 					<keyword>op</keyword>
 					<keyword>option</keyword>
+					<keyword>options</keyword>
 					<keyword>ends</keyword>
 					<keyword>endl</keyword>
+					<keyword>macro</keyword>
+					<keyword>eom</keyword>
+					<keyword>measure</keyword>
+					<keyword>meas</keyword>
+					<keyword>data</keyword>
+					<keyword>enddata</keyword>
+					<keyword>alter</keyword>
+					<keyword>step</keyword>
+					<!-- HSPICE analyses -->
+					<keyword>acmatch</keyword>
+					<keyword>dcmatch</keyword>
+					<keyword>fft</keyword>
+					<keyword>lin</keyword>
+					<keyword>lstb</keyword>
+					<keyword>mosra</keyword>
+					<keyword>pat</keyword>
+					<keyword>sample</keyword>
+					<keyword>stateye</keyword>
+					<keyword>trannoise</keyword>
+					<!-- HSPICE RF analyses -->
+					<keyword>hb</keyword>
+					<keyword>hbac</keyword>
+					<keyword>hblin</keyword>
+					<keyword>hblsp</keyword>
+					<keyword>hbnoise</keyword>
+					<keyword>hbosc</keyword>
+					<keyword>hbxf</keyword>
+					<keyword>sn</keyword>
+					<keyword>snac</keyword>
+					<keyword>snft</keyword>
+					<keyword>snnoise</keyword>
+					<keyword>snosc</keyword>
+					<keyword>snxf</keyword>
+					<keyword>env</keyword>
+					<keyword>envfft</keyword>
+					<keyword>envosc</keyword>
+					<keyword>phasenoise</keyword>
+					<keyword>acphasenoise</keyword>
+					<keyword>ptdnoise</keyword>
+					<keyword>check</keyword>
+					<keyword>power</keyword>
+					<!-- HSPICE output -->
+					<keyword>biaschk</keyword>
+					<keyword>dout</keyword>
+					<keyword>graph</keyword>
+					<keyword>lprint</keyword>
+					<keyword>stim</keyword>
+					<keyword>width</keyword>
 				</context>
 
+				<!-- Elements: the first word of a line, unless it is a function such as PULSE( -->
 				<!-- Sources -->
 				<context id="sources" style-ref="type">
 					<prefix>^[ \t]*</prefix>
+					<suffix>\%](?!\()</suffix>
 					<keyword>v\w*</keyword>
 					<keyword>i\w*</keyword>
 					<keyword>e\w*</keyword><!-- VCVS -->
 					<keyword>f\w*</keyword><!-- CCCS -->
 					<keyword>g\w*</keyword><!-- VCCS -->
 					<keyword>h\w*</keyword><!-- CCVS -->
+					<keyword>b\w*</keyword><!-- Behavioral source, or IBIS buffer in HSPICE -->
+					<keyword>p\w*</keyword><!-- Port in HSPICE, or coupled lines in ngspice -->
 				</context>
 				
 				<!-- Switch Source (had to be separated because of conflicts with sin and sffm. -->
@@ -191,34 +244,77 @@
 				<!-- Passive Components -->
 				<context id="passives" style-ref="type">
 					<prefix>^[ \t]*</prefix>
+					<suffix>\%](?!\()</suffix>
 					<keyword>r\w*</keyword>
 					<keyword>c\w*</keyword>
 					<keyword>l\w*</keyword>
 					<keyword>k\w*</keyword>
 					<keyword>y\w*</keyword>
 					<keyword>t\w*</keyword>
+					<keyword>o\w*</keyword><!-- Lossy transmission line -->
+					<keyword>u\w*</keyword><!-- Lossy transmission line -->
+					<keyword>w\w*</keyword><!-- Lossy transmission line in HSPICE, or current-controlled switch -->
 				</context>
 				
 				<!-- Active Components -->
 				<context id="actives" style-ref="type">
 					<prefix>^[ \t]*</prefix>
+					<suffix>\%](?!\()</suffix>
 					<keyword>d\w*</keyword>
 					<keyword>q\w*</keyword>
 					<keyword>m\w*</keyword>
 					<keyword>j\w*</keyword>
 					<keyword>x\w*</keyword>
+					<keyword>z\w*</keyword><!-- MESFET -->
+					<keyword>a\w*</keyword><!-- Code model in ngspice -->
+					<keyword>n\w*</keyword><!-- Verilog-A device in ngspice -->
 				</context>
 
 				<!-- Commands -->
 				<context id="commands" style-ref="preprocessor">
 					<prefix>^[ \t]*\.</prefix>
 					<keyword>include</keyword>
+					<keyword>inc</keyword>
 					<keyword>lib</keyword>
+					<keyword>del[ \t]+lib</keyword>
 					<keyword>param</keyword>
+					<keyword>func</keyword>
 					<keyword>probe</keyword>
+					<keyword>save</keyword>
 					<keyword>nodeset</keyword>
 					<keyword>ic</keyword>
+					<keyword>title</keyword>
 					<keyword>end</keyword>
+					<keyword>if</keyword>
+					<keyword>elseif</keyword>
+					<keyword>else</keyword>
+					<keyword>endif</keyword>
+					<keyword>control</keyword>
+					<keyword>endc</keyword>
+					<!-- HSPICE files and libraries -->
+					<keyword>prot</keyword>
+					<keyword>protect</keyword>
+					<keyword>unprot</keyword>
+					<keyword>unprotect</keyword>
+					<keyword>vec</keyword>
+					<keyword>hdl</keyword>
+					<keyword>load</keyword>
+					<keyword>store</keyword>
+					<!-- HSPICE names and models -->
+					<keyword>connect</keyword>
+					<keyword>alias</keyword>
+					<keyword>malias</keyword>
+					<keyword>appendmodel</keyword>
+					<keyword>(end_)?((global|local|element|spatial)_)?variation</keyword>
+					<!-- HSPICE field solver and IBIS -->
+					<keyword>fsoptions</keyword>
+					<keyword>layerstack</keyword>
+					<keyword>material</keyword>
+					<keyword>shape</keyword>
+					<keyword>ibis</keyword>
+					<keyword>icm</keyword>
+					<keyword>ebd</keyword>
+					<keyword>pkg</keyword>
 				</context>
 				
 				<!-- Functions -->

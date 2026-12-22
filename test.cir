@@ -45,6 +45,39 @@ $ ngspice
 .temp 0C 27C 125C
 .TF v(in) VINPUT
 .tf v(output) vout
+* HSPICE
+.OPTIONS POST
+.options post
+.MEASURE TRAN vmax MAX V(output)
+.measure tran vmax max v(output)
+.MEAS TRAN vmin MIN V(output)
+.meas tran vmin min v(output)
+.DATA sweep vdd
++ 0.8
+.ENDDATA
+.data sweep vdd
++ 0.8
+.enddata
+.ALTER fast
+.alter fast
+.PROT
+.prot
+.DEL LIB 'models.lib' TT
+.del lib 'models.lib' tt
+.LIB 'models.lib' FF
+.lib 'models.lib' ff
+.UNPROT
+.unprot
+.HB tones=1Meg nharms=5
+.hb tones=1Meg nharms=5
+.TITLE 'Second run'
+.title 'second run'
+.IF (TESTPARAM == 1)
+.ELSE
+.ENDIF
+.if (testparam == 1)
+.else
+.endif
 
 
 ** Sources
@@ -73,6 +106,14 @@ S1 1 0 ctrl+ ctrl- smod
 s1 1 0 ctrl+ ctrl- smod
 Spwr V+ Vcc ctrl+ ctrl- sPower
 spwr v+ vcc ctrl+ ctrl- spower
+
+* Behavioral Source (IBIS Buffer in HSPICE)
+B1 out 0 V=V(in)*2
+b1 out 0 v=v(in)*2
+
+* Port (HSPICE)
+P1 in 0 PORT=1 Z0=50
+p1 in 0 port=1 z0=50
 
 * Input Sources
 EXP(0 2V 1ms 2ms 3ms 1 2)
@@ -140,6 +181,14 @@ yx node1 node2 200mS
 T1 1 2 3 4 Z0=50 F=5Meg NL=0.5
 t1 1 2 3 4 z0=50 f=5Meg nl=0.5
 
+* Lossy Transmission Line
+O1 1 0 2 0 LOSSYMOD
+o1 1 0 2 0 lossymod
+U1 1 2 0 URCMOD L=50u
+u1 1 2 0 urcmod l=50u
+W1 1 0 2 0 N=1 L=0.1 RLGCMODEL=line
+w1 1 0 2 0 n=1 l=0.1 rlgcmodel=line
+
 
 ** Active Devices
 * Diode
@@ -173,6 +222,16 @@ Jp2 v+ 1 0 M2N5457
 jp2 v+ 1 0 m2n5457
 J3 v+ 1 0 2N5457  ; The model name must start with a letter.
 j3 v+ 1 0 2n5457  $ The model name must start with a letter.
+
+* MESFET
+Z1 z1d z1g z1s ZM1
+z1 z1d z1g z1s zm1
+
+* Code Model and Verilog-A Device (ngspice)
+A1 1 2 AMP
+a1 1 2 amp
+N1 n1d n1g n1s n1b BSIMBULK
+n1 n1d n1g n1s n1b bsimbulk
 
 
 ** Sub-Circuit
