@@ -203,4 +203,23 @@ V1 in 0 PWL(0 0
 V1 in 0 SIN(0 1 1k
 R1 in out 1k
 
+
+** Indentation
+.subckt divider in out
+  R1 in out 1k
+	R2 out 0 1k
+ .param TESTPARAM = 1k
+.ends
+
+
+** Lines Continued with a Backslash (HSPICE)
+.param TESTPARAM = '1k + \\
+  2k'
+M1 m1d m1g m1s m1b IRF520 \
+  W=1u L=1u
+
+
+** Names That Look Like Commands
+C1 mic vend 1p IC=0
+
 .end
