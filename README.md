@@ -27,8 +27,11 @@ This language definition file uses version 2.0 of the format specification, so i
 The following extensions are supported by this syntax definition file, which includes definitions for SPICE, HSpice, Spectre, SpiceOpus, ngspice, gnucap and others.
 
   * Models: `mdl`, `mod`
-  * Circuits: `sp`, `net`, `cir`, `ckt`, `cdl`, `scs`, `spi`
+  * Libraries and includes: `lib`, `inc`
+  * Circuits: `sp`, `net`, `cir`, `ckt`, `cdl`, `scs`, `spi`, `spice`
   * Sub-circuits: `sub`
+
+They are also recognized in uppercase.
 
 ## Known Issue
 

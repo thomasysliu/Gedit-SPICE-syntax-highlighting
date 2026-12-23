@@ -2,7 +2,7 @@
 <language id="spice" _name="SPICE" version="2.0" _section="Source">
 	<metadata>
 		<property name="mimetypes">text/x-sp;text/x-spsrc</property>
-		<property name="globs">*.sp;*.net;*.sub;*.cir;*.ckt;*.cdl;*.mdl;*.mod;*.scs;*.spi</property>
+		<property name="globs">*.sp;*.net;*.sub;*.cir;*.ckt;*.cdl;*.mdl;*.mod;*.scs;*.spi;*.spice;*.lib;*.inc;*.SP;*.NET;*.SUB;*.CIR;*.Cir;*.CKT;*.CDL;*.MDL;*.MOD;*.SCS;*.SPI;*.SPICE;*.LIB;*.INC</property>
 	</metadata>
 
 	<styles>
