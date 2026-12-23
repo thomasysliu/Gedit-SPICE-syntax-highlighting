@@ -7,6 +7,7 @@ First line should be treated as a comment.
 ** Includes
 .include some_model.mod
 .include models/test/BC550.mod
+.include "models/2N2222.mod"
 
 
 ** Comments
@@ -25,6 +26,20 @@ $ ngspice
 .param TESTPARAM = { 2 * 1.5V }
 .param TESTPARAM = [ 2 * 1.5V ]
 .param TESTPARAM = ( 2 * 1.5V )
+
+
+** Numbers
+* Units
+.param TESTPARAM = 1MegHz
+.param TESTPARAM = 10mil
+.param TESTPARAM = 10µF
+* The unit can replace the decimal point (LTspice).
+R1 1 2 4K7
+R1 1 2 2Meg2
+* Signs and operators
+.param TESTPARAM = -5m w=2*1u-0.5u
+* Names with digits
+R1 3V3 net-1 1k
 
 
 ** Commands
@@ -196,32 +211,32 @@ D1 d1a d1k SB320
 d1 d1a d1k sb320
 Dp2 2 3 d1N4148
 dp2 2 3 d1n4148
-Dtest v+ v- 1n4007  ; The model name must start with a letter.
-dtest v+ v- 1n4007  $ The model name must start with a letter.
+Dtest v+ v- 1n4007  ; A name can start with a digit.
+dtest v+ v- 1n4007  $ A name can start with a digit.
 
 * BJT Transistor
 Q1 q1c q1b q1e BC550
 q1 q1c q1b q1e bc550
 Qp2 v+ 1 0 Q2N2222
 qp2 v+ 1 0 q2n2222
-Q3 v+ 1 0 2N2222  ; The model name must start with a letter.
-q3 v+ 1 0 2n2222  $ The model name must start with a letter.
+Q3 v+ 1 0 2N2222  ; A name can start with a digit.
+q3 v+ 1 0 2n2222  $ A name can start with a digit.
 
 * MOSFET
 M1 m1d m1g m1s m1b IRF520
 m1 m1d m1g m1s m1b irf520
 Mp2 v+ 1 0 0 M2N7000
 mp2 v+ 1 0 0 m2n7000
-M3 v+ 1 0 0 2N7000  ; The model name must start with a letter.
-m3 v+ 1 0 0 2n7000  $ The model name must start with a letter.
+M3 v+ 1 0 0 2N7000  ; A name can start with a digit.
+m3 v+ 1 0 0 2n7000  $ A name can start with a digit.
 
 * JFET
 J1 j1d j1g j1s MPF102
 j1 j1d j1g j1s mpf102
 Jp2 v+ 1 0 M2N5457
 jp2 v+ 1 0 m2n5457
-J3 v+ 1 0 2N5457  ; The model name must start with a letter.
-j3 v+ 1 0 2n5457  $ The model name must start with a letter.
+J3 v+ 1 0 2N5457  ; A name can start with a digit.
+j3 v+ 1 0 2n5457  $ A name can start with a digit.
 
 * MESFET
 Z1 z1d z1g z1s ZM1
@@ -261,6 +276,25 @@ V1 in 0 PWL(0 0
 * Missing Parenthesis (must not affect the next line)
 V1 in 0 SIN(0 1 1k
 R1 in out 1k
+* Nested Parentheses
+.param TESTPARAM = ((1 + 2) * 3) w=1u
+
+
+** Expressions
+* Comparisons
+B1 out 0 V=V(in)<2 ? 1k : 0
+.if (TESTPARAM == 1)
+.endif
+* Bus Index
+X1 bl<3> d[7:0] buffer
+* Continued Lines
+.param TESTPARAM = '1 + 2
++ * 3' w=1u
+B1 out 0 V={ V(in)
++ * 2 }
+* Missing Quote (must not affect the next line)
+.param TESTPARAM = '2 * 1k
+R1 in out 1k
 
 
 ** Indentation
@@ -276,6 +310,8 @@ R1 in out 1k
   2k'
 M1 m1d m1g m1s m1b IRF520 \
   W=1u L=1u
+M1 m1d m1g m1s m1b IRF520 \
+W=1u L=1u
 
 
 ** Names That Look Like Commands

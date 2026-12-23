@@ -11,13 +11,12 @@
 		<style id="escaped-character" _name="Escaped Character" map-to="def:special-char" />
 		<style id="preprocessor" _name="Preprocessor" map-to="def:preprocessor" />
 		<style id="included-file" _name="Included File" map-to="def:string" />
-		<style id="char" _name="Character" map-to="def:character" />
 		<style id="keyword" _name="Keyword" map-to="def:keyword" />
 		<style id="type" _name="Data Type" map-to="def:type" />
 		<style id="attribute-name" _name="Attribute name" map-to="def:identifier" />
-		<style id="number" _name="Number" map-to="def:number" />
+		<!-- Numbers. Not def:number, because it has the same color as strings in many themes (such as Tango and
+		     Classic), so the numbers in '...' and (...) would not stand out. -->
 		<style id="constant" _name="Constant" map-to="def:preprocessor" />
-		<style id="net-address" _name="URL" map-to="def:underlined"/>
 	</styles>
 
 	<default-regex-options case-sensitive="false" />
@@ -25,12 +24,18 @@
 	<definitions>
 		<context id="spice">
 			<include>
-				<define-regex id="prefix">[a-zA-Z_][a-zA-Z0-9._-]*</define-regex>
-				<define-regex id="name">[a-zA-Z_][a-zA-Z0-9.:_-]*((\[|&lt;)?[0-9]*(\]|&gt;)?)?</define-regex>
-				<define-regex id="values">[-+]?(?=\.?[0-9])((((\.|[0-9]+)\.?)([0-9]*)([eE][-+]?[0-9]+)?[fpnumcdhkxMegGTAVWFHzHSsC]{0,3})|([0-9]+[fpnumcdhkMegxGTAVWFHzHSsC]{1,3}))</define-regex>
+				<define-regex id="name">[a-zA-Z_][a-zA-Z0-9.:_-]*(\[[0-9:]*\]|&lt;[0-9:]*&gt;)?</define-regex>
+
+				<!-- A number is a whole word: 1N4148, 3V3 and 10u_b are names. Any letters can follow it (1MegHz, 10mil).
+				     LTspice reads 4k7 as 4.7k. With n, only one digit can follow, because 1N34 and 4N25 are names. -->
+				<define-regex id="number">(([0-9]+(\.[0-9]*)?|\.[0-9]+)([ed][-+]?[0-9]+)?\p{L}*|[0-9]+(meg|[kmguprµμ])[0-9]{1,2}|[0-9]+n[0-9])(?![\w.\p{L}])</define-regex>
+
+				<!-- The next statement starts, so a missing ) or quote does not affect it. Other lines (+ lines, comments
+				     and blank lines) can be in the middle of a statement. -->
+				<define-regex id="next-statement">^(?=[ \t]*[a-z.])</define-regex>
 
 				<!-- Comments -->
-				<!-- The first line is the title, except in library files, which start with a dot command (but .TITLE is a title) -->
+				<!-- The first line is the title, except in library files, which start with a command (but .TITLE is a title) -->
 				<context id="comment-firstline" first-line-only="true" end-at-line-end="true" style-ref="comment">
 					<start>^(?![ \t]*\.(?!title\b)[a-z])</start>
 					<end>$</end>
@@ -42,7 +47,7 @@
 
 				<!-- * is a comment only at the start of a line. $ can be part of a name (N1$2), so it is a comment
 				     only after a blank, a comma or a number (1k$comment, up to 7 characters are checked). -->
-				<define-regex id="after-number">(?&lt;=[\s=,]\d|[\s=,]\d[\w.]|[\s=,]\d[\w.]{2}|[\s=,]\d[\w.]{3}|[\s=,]\d[\w.]{4}|[\s=,]\d[\w.]{5}|[\s=,]\d[\w.]{6})</define-regex>
+				<define-regex id="after-number">(?&lt;=[\s=,*/]\d|[\s=,*/]\d[\w.]|[\s=,*/]\d[\w.]{2}|[\s=,*/]\d[\w.]{3}|[\s=,*/]\d[\w.]{4}|[\s=,*/]\d[\w.]{5}|[\s=,*/]\d[\w.]{6})</define-regex>
 				<context id="comment" style-ref="comment">
 					<start>(^[ \t]*\*|;|(?&lt;![^\s,])\$|\%{after-number}\$)</start>
 					<end>$</end>
@@ -52,100 +57,142 @@
 					</include>
 				</context>
 
-				<!-- In HSPICE, \ or \\ at the end of a line continues it on the next line -->
-				<context id="line-continue-backslash" style-ref="preprocessor">
+				<!-- In HSPICE, \ or \\ at the end of a line continues it on the next line. The first word of
+				     that line is not the start of a statement, so it is handled here, and this context ends after it (or
+				     after the blanks, if the line is indented). -->
+				<context id="line-continue-backslash">
 					<start>\\+[ \t]*$</start>
-					<end>^[ \t]*</end>
+					<end>^[ \t]+|^(?![a-z.])|(?!^|$)|(?&lt;![\\\s])$</end>
+
+					<include>
+						<context sub-pattern="0" where="start" style-ref="preprocessor"/>
+						<context ref="expression-values"/>
+						<context ref="param-value5"/>
+						<context ref="attribute-name"/>
+						<context ref="functions"/>
+					</include>
 				</context>
 
 				<!-- Values and Numbers -->
+				<!-- In a statement, - and + can be part of a name (net-1), so they come before a number only after a blank,
+				     an operator, a closing bracket or a number. The match includes the blanks in front of the number, because
+				     long lists of numbers are 10 times slower if each number is highlighted on its own. -->
 				<context id="values" style-ref="constant">
-					<match>([ \t]|(?&lt;=[ \t]))\%{values}</match>
-				</context>
-				
-				<!-- Parameter Value -->
-				<context id="param-value1" end-at-line-end="true" style-ref="string">
-					<start>"</start>
-					<end>"</end>
-
-					<include>
-						<context ref="line-continue-backslash"/>
-						<context id="escaped-character" style-ref="escaped-character">
-							<match>\\.</match>
-						</context>
-						<context ref="values" />
-					</include>
+					<match>((?!^)[ \t]+[-+]?|(?&lt;![^\s,=*/&lt;&gt;?&amp;|(])-?|(?&lt;=[\s,=*/&lt;&gt;?&amp;|(])\+|\%{after-number}[-+]|(?&lt;=[)}\]'"][-+]|^\+))\%{number}</match>
 				</context>
 
-				<context id="param-value2" end-at-line-end="true" style-ref="string">
-					<start>'</start>
-					<end>'</end>
-
-					<include>
-						<context ref="line-continue-backslash"/>
-						<context ref="escaped-character"/>
-						<context ref="values" />
-					</include>
+				<!-- Bus index, such as bl&lt;3&gt; or d[7:0]. Other &lt; and &gt; are comparisons. -->
+				<context id="bus-index" style-ref="string">
+					<match>(?&lt;=[\w\]&gt;])(\[[0-9:*]+\]|&lt;[0-9:*]+&gt;)</match>
 				</context>
 
-				<context id="param-value3" end-at-line-end="true" style-ref="string">
-					<start>{</start>
-					<end>}</end>
+				<!-- Included Files -->
+				<context id="include-file" end-at-line-end="true">
+					<start>^[ \t]*\.(include|inc|lib|del[ \t]+lib|hdl|vec)\b</start>
 
 					<include>
-						<context ref="escaped-character"/>
-						<context ref="values" />
-						<context ref="attribute-name" />
-					</include>
-				</context>
-
-				<context id="param-value4" end-at-line-end="true" style-ref="string">
-					<start>&lt;</start>
-					<end>&gt;</end>
-
-					<include>
-						<context ref="escaped-character"/>
-						<context ref="values" />
-						<context ref="attribute-name" />
-					</include>
-				</context>
-
-				<!-- Also ends at a line that is not a continuation, a comment or blank, in case ) is missing -->
-				<context id="param-value5" style-ref="string">
-					<start>(v|i)?\(</start>
-					<end>\)|^(?![ \t]*([+*;$]|$))</end>
-
-					<include>
+						<context sub-pattern="0" where="start" style-ref="preprocessor"/>
 						<context ref="comment"/>
+						<context ref="line-continue-backslash"/>
+						<context ref="attribute-name"/>
+						<context id="included-file" style-ref="included-file">
+							<match>"[^"]*"?|'[^']*'?|[^\s"'=;]*[./\\][^\s"'=;]*</match>
+						</context>
+					</include>
+				</context>
+
+				<!-- Parameter Value -->
+				<context id="param-value1" style-ref="string">
+					<start>"</start>
+					<end>"|\%{next-statement}</end>
+
+					<include>
+						<!-- In an expression, every operator separates numbers -->
+						<context id="expression-values" style-ref="constant">
+							<match>((?!^)[ \t]+[-+]?|(?&lt;=[\s,=*/&lt;&gt;?&amp;|(:^'"{\[])[-+]|(?&lt;![\w.$#]))\%{number}</match>
+						</context>
+						<context id="comment-line" style-ref="comment">
+							<start>^[ \t]*[*;$]</start>
+							<end>$</end>
+
+							<include>
+								<context ref="def:in-comment"/>
+							</include>
+						</context>
 						<context id="line-continue" style-ref="preprocessor">
 							<match>^[ \t]*\+</match>
 						</context>
 						<context ref="line-continue-backslash"/>
-						<context ref="escaped-character"/>
-						<context ref="values" />
-						<context ref="attribute-name" />
+						<context id="escaped-character" style-ref="escaped-character">
+							<match>\\.</match>
+						</context>
+						<context ref="bus-index"/>
 					</include>
 				</context>
 
-				<context id="param-value6" end-at-line-end="true" style-ref="string">
-					<start>\[</start>
-					<end>\]</end>
+				<context id="param-value2" style-ref="string">
+					<start>'</start>
+					<end>'|\%{next-statement}</end>
 
 					<include>
+						<context ref="expression-values"/>
+						<context ref="comment-line"/>
+						<context ref="line-continue"/>
+						<context ref="line-continue-backslash"/>
 						<context ref="escaped-character"/>
-						<context ref="values" />
+						<context ref="bus-index"/>
+					</include>
+				</context>
+
+				<context id="param-value3" style-ref="string">
+					<start>{</start>
+					<end>}|\%{next-statement}</end>
+
+					<include>
+						<context ref="expression-values"/>
+						<context ref="comment"/>
+						<context ref="line-continue"/>
+						<context ref="line-continue-backslash"/>
+						<context ref="escaped-character"/>
+						<context ref="bus-index"/>
 						<context ref="attribute-name" />
 					</include>
 				</context>
 
-				<!-- Attribute Names -->
+				<context id="param-value4" style-ref="string">
+					<start>\[</start>
+					<end>\]|\%{next-statement}</end>
+
+					<include>
+						<context ref="expression-values"/>
+						<context ref="comment"/>
+						<context ref="line-continue"/>
+						<context ref="line-continue-backslash"/>
+						<context ref="escaped-character"/>
+						<context ref="bus-index"/>
+						<context ref="attribute-name" />
+					</include>
+				</context>
+
+				<context id="param-value5" style-ref="string">
+					<start>(\b[vi])?\(</start>
+					<end>\)|\%{next-statement}</end>
+
+					<include>
+						<context ref="expression-values"/>
+						<context ref="comment"/>
+						<context ref="line-continue"/>
+						<context ref="line-continue-backslash"/>
+						<context ref="escaped-character"/>
+						<context ref="param-value5"/>
+						<context ref="bus-index"/>
+						<context ref="attribute-name" />
+					</include>
+				</context>
+
+				<!-- Attribute Names. Not a comparison (a==1). -->
 				<context id="attribute-name" style-ref="attribute-name" class="no-spell-check">
-					<match>\b\%{name}\s*=[ \t]*(\%{values})?</match>
-					  <include>
-						<context id="included-file"
-								 sub-pattern="4"
-								 style-ref="constant"/>
-					  </include>
+					<match>\b\%{name}\s*=(?!=)</match>
 				</context>
 
 				<!-- Simulation Commands -->
@@ -273,10 +320,6 @@
 				<!-- Commands -->
 				<context id="commands" style-ref="preprocessor">
 					<prefix>^[ \t]*\.</prefix>
-					<keyword>include</keyword>
-					<keyword>inc</keyword>
-					<keyword>lib</keyword>
-					<keyword>del[ \t]+lib</keyword>
 					<keyword>param</keyword>
 					<keyword>func</keyword>
 					<keyword>probe</keyword>
@@ -296,8 +339,6 @@
 					<keyword>protect</keyword>
 					<keyword>unprot</keyword>
 					<keyword>unprotect</keyword>
-					<keyword>vec</keyword>
-					<keyword>hdl</keyword>
 					<keyword>load</keyword>
 					<keyword>store</keyword>
 					<!-- HSPICE names and models -->
