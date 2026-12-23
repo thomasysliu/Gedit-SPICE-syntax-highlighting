@@ -45,6 +45,9 @@ The following extensions are supported by this syntax definition file, which inc
 
 They are also recognized in uppercase.
 
+Support for the Spectre language is basic. It covers comments, common statements, continued lines and file names, but not the types of analyses and components.
+
+
 ## Known Issue
 
 For gedit 2.28.4, remove `class="no-spell-check"` in `id="attribute-name"`

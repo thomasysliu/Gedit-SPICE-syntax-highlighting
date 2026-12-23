@@ -37,7 +37,7 @@
 				<!-- Comments -->
 				<!-- The first line is the title, except in library files, which start with a command (but .TITLE is a title) -->
 				<context id="comment-firstline" first-line-only="true" end-at-line-end="true" style-ref="comment">
-					<start>^(?![ \t]*\.(?!title\b)[a-z])</start>
+					<start>^(?![ \t]*(\.(?!title\b)[a-z]|simulator[ \t]+lang\b|(ahdl_)?include[ \t]+"|library[ \t]+\w+[ \t]*$))</start>
 					<end>$</end>
 
 					<include>
@@ -46,10 +46,11 @@
 				</context>
 
 				<!-- * is a comment only at the start of a line. $ can be part of a name (N1$2), so it is a comment
-				     only after a blank, a comma or a number (1k$comment, up to 7 characters are checked). -->
+				     only after a blank, a comma or a number (1k$comment, up to 7 characters are checked).
+				     // is a comment in ngspice and Spectre. -->
 				<define-regex id="after-number">(?&lt;=[\s=,*/]\d|[\s=,*/]\d[\w.]|[\s=,*/]\d[\w.]{2}|[\s=,*/]\d[\w.]{3}|[\s=,*/]\d[\w.]{4}|[\s=,*/]\d[\w.]{5}|[\s=,*/]\d[\w.]{6})</define-regex>
 				<context id="comment" style-ref="comment">
-					<start>(^[ \t]*\*|;|(?&lt;![^\s,])\$|\%{after-number}\$)</start>
+					<start>(^[ \t]*\*|;|(?&lt;![^\s,])(\$|//)|\%{after-number}\$)</start>
 					<end>$</end>
 
 					<include>
@@ -57,7 +58,7 @@
 					</include>
 				</context>
 
-				<!-- In HSPICE, \ or \\ at the end of a line continues it on the next line. The first word of
+				<!-- In HSPICE and Spectre, \ or \\ at the end of a line continues it on the next line. The first word of
 				     that line is not the start of a statement, so it is handled here, and this context ends after it (or
 				     after the blanks, if the line is indented). -->
 				<context id="line-continue-backslash">
@@ -88,7 +89,7 @@
 
 				<!-- Included Files -->
 				<context id="include-file" end-at-line-end="true">
-					<start>^[ \t]*\.(include|inc|lib|del[ \t]+lib|hdl|vec)\b</start>
+					<start>^[ \t]*(\.(include|inc|lib|del[ \t]+lib|hdl|vec)\b|((ahdl|dspf)_)?include(?=[ \t]+["']))</start>
 
 					<include>
 						<context sub-pattern="0" where="start" style-ref="preprocessor"/>
@@ -112,7 +113,7 @@
 							<match>((?!^)[ \t]+[-+]?|(?&lt;=[\s,=*/&lt;&gt;?&amp;|(:^'"{\[])[-+]|(?&lt;![\w.$#]))\%{number}</match>
 						</context>
 						<context id="comment-line" style-ref="comment">
-							<start>^[ \t]*[*;$]</start>
+							<start>^[ \t]*([*;$]|//)</start>
 							<end>$</end>
 
 							<include>
@@ -266,6 +267,39 @@
 					<keyword>lprint</keyword>
 					<keyword>stim</keyword>
 					<keyword>width</keyword>
+				</context>
+
+				<!-- Spectre Statements, which have no dot -->
+				<context id="spectre-sim-commands" style-ref="keyword">
+					<prefix>^[ \t]*</prefix>
+					<keyword>simulator(?=[ \t]+lang\b)</keyword>
+					<keyword>(inline[ \t]+)?subckt</keyword>
+					<keyword>ends</keyword>
+					<keyword>model</keyword>
+					<keyword>global</keyword>
+					<keyword>altergroup</keyword>
+					<keyword>statistics</keyword>
+					<keyword>endsection</keyword>
+					<keyword>endlibrary</keyword>
+				</context>
+
+				<context id="spectre-commands" style-ref="preprocessor">
+					<prefix>^[ \t]*</prefix>
+					<keyword>parameters</keyword>
+					<keyword>library</keyword>
+					<keyword>section</keyword>
+					<keyword>save</keyword>
+					<!-- IC and IF can also be current sources -->
+					<keyword>(ic|nodeset)(?=[ \t]+\S+[ \t]*=)</keyword>
+					<keyword>if(?=[ \t]*\()</keyword>
+					<keyword>else</keyword>
+					<keyword>(process|mismatch)(?=[ \t]*{)</keyword>
+					<keyword>protect</keyword>
+					<keyword>unprotect</keyword>
+				</context>
+
+				<context id="spectre-else" style-ref="preprocessor">
+					<match>(?&lt;=})[ \t]*else\b</match>
 				</context>
 
 				<!-- Elements: the first word of a line, unless it is a function such as PULSE( -->

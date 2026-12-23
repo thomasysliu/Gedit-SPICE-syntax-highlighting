@@ -317,4 +317,24 @@ W=1u L=1u
 ** Names That Look Like Commands
 C1 mic vend 1p IC=0
 
+
+** Spectre
+// Comment
+simulator lang=spectre
+include "models.scs" section=tt
+parameters vdd=1.8 wn=1u
+subckt inverter (in out vdd gnd)
+  M1 (out in gnd gnd) nch w=wn l=180n // NMOS
+  M2 (out in vdd vdd) pch w=2*wn l=180n \
+    m=2
+ends inverter
+if (vdd > 1) {
+  R1 (out 0) resistor r=1k
+} else {
+  R1 (out 0) resistor r=2k
+}
+save out
+ic out=0
+simulator lang=spice
+
 .end
