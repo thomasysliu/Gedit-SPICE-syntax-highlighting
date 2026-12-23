@@ -31,7 +31,7 @@ To install it for all users, copy it to the same directory under `/usr/local/sha
 
 ## Compatibility
 
-This language definition file uses version 2.0 of the format specification, so it should be compatible with both GTK+ 2 and GTK+ 3 GtkSourceView, but all the testing was done in Pluma 1.12.2 (GTK+ 2).
+This language definition file uses version 2.0 of the format specification, so it should be compatible with GtkSourceView 2 and newer. It was tested with GtkSourceView 2, 3, 4 and 5 and libgedit-gtksourceview 300, and in Gedit 46, Pluma 1.26 and GNOME Text Editor 46.
 
 
 ## Supported Extensions
@@ -46,6 +46,18 @@ The following extensions are supported by this syntax definition file, which inc
 They are also recognized in uppercase.
 
 Support for the Spectre language is basic. It covers comments, common statements, continued lines and file names, but not the types of analyses and components.
+
+
+## Testing
+
+The tests highlight short netlists with GtkSourceView and check the style of every character. They run on every installed version of GtkSourceView (3 and newer). For example, on Ubuntu:
+
+```bash
+sudo apt install python3-gi gir1.2-gtksource-4
+python3 tests/test_highlighting.py
+```
+
+`test.cir` is a sample file to look at in your editor.
 
 
 ## Known Issue
