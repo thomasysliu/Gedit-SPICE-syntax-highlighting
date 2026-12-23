@@ -7,14 +7,26 @@ SPICE (Simulation Program with Integrated Circuit Emphasis) syntax highlighting 
 
 ## Installation
 
-To install a new language syntax file you must copy the `spice.lang` file to the appropriate directory and restart any applications that uses GtkSourceView, then you should automatically get the SPICE highlighting when opening a supported file.
+Download `spice.lang`, run these commands in the folder where it is, and restart your editor:
 
-The appropriate directory to copy the `spice.lang` file depends on the version of GTK+ used by the application.
+```bash
+for dir in gtksourceview-2.0 gtksourceview-3.0 gtksourceview-4 gtksourceview-5 libgedit-gtksourceview-300; do
+  mkdir -p ~/.local/share/$dir/language-specs
+  cp spice.lang ~/.local/share/$dir/language-specs/
+done
+```
 
-  * For Pluma, older versions of Gedit and Geany: `/usr/share/gtksourceview-2.0/language-specs/` or `~/.local/share/gtksourceview-2.0/language-specs/`
-  * For Xed and newer versions of Gedit: 
-  `/usr/share/gtksourceview-3.0/language-specs/` or `~/.local/share/gtksourceview-3.0/language-specs/` or `/usr/share/gtksourceview-4/language-specs/` or `~/.local/share/gtksourceview-4/language-specs/`
+Supported files then open with SPICE highlighting. The commands cover all of these editors. If you prefer to copy the file yourself, one directory is enough:
 
+| Editor | Directory |
+| --- | --- |
+| Gedit 45 and newer | `~/.local/share/libgedit-gtksourceview-300/language-specs/` |
+| Gedit 3.32 to 44, Pluma 1.26 and newer, Xed 2.8 and newer | `~/.local/share/gtksourceview-4/language-specs/` |
+| Gedit 3.0 to 3.30, Pluma 1.18 to 1.24, Xed before 2.8 | `~/.local/share/gtksourceview-3.0/language-specs/` |
+| Gedit 2, Pluma built with GTK+ 2 (before 1.18) | `~/.local/share/gtksourceview-2.0/language-specs/` |
+| GNOME Text Editor | `~/.local/share/gtksourceview-5/language-specs/` |
+
+To install it for all users, copy it to the same directory under `/usr/local/share/` instead of `~/.local/share/`. Do not copy it to `/usr/share/`: some versions of GtkSourceView have their own `spice.lang` there, and updates would overwrite yours.
 
 
 ## Compatibility
