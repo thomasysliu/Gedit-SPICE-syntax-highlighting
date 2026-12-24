@@ -276,8 +276,9 @@ V1 in 0 PWL(0 0
 * Missing Parenthesis (must not affect the next line)
 V1 in 0 SIN(0 1 1k
 R1 in out 1k
-* Nested Parentheses
+* Nested Parentheses and Braces
 .param TESTPARAM = ((1 + 2) * 3) w=1u
+.param TESTPARAM = {{1 + 2} * 3} w=1u
 
 
 ** Expressions
@@ -316,6 +317,46 @@ W=1u L=1u
 
 ** Names That Look Like Commands
 C1 mic vend 1p IC=0
+
+
+** Names with Symbols
+R#1 in out 1k
+X§U1 in out buffer
+XI0/M1<3> m1d m1g m1s m1b IRF520
+
+
+** LTspice
+* Special Functions (the type comes after eight nodes)
+A1 a b 0 0 0 0 out 0 AND Td=10n
+a1 a b 0 0 0 0 out 0 and td=10n
+A2 in 0 0 0 0 0 out 0 SCHMITT Vt=0.5 Vh=0.1
+a2 in 0 0 0 0 0 out 0 schmitt vt=0.5 vh=0.1
+* Controlled Sources
+E1 out 0 LAPLACE {V(in)} = {1 / (1 + s)}
+e1 out 0 laplace {v(in)} = {1 / (1 + s)}
+E1 out 0 TABLE {V(in)} = (0, 0) (1, 5)
+e1 out 0 table {v(in)} = (0, 0) (1, 5)
+G1 out 0 POLY(1) in 0 0 1
+g1 out 0 poly(1) in 0 0 1
+* Parameters of a Sub-Circuit
+.subckt amplifier in out params: gain=10
+E1 out 0 VALUE={gain*V(in)}
+.ends
+* State Machine
+.machine
+.state off 0
+.state on 1
+.rule off on V(in)>0.6
+.rule on off V(in)<0.4
+.output (out) state
+.endmachine
+* Frequency Response Analysis
+@1 out fb fstart=1k fend=100k
+.fra
+* Saved States
+.savestate "test.state"
+.loadstate "test.state"
+.backanno
 
 
 ** Spectre

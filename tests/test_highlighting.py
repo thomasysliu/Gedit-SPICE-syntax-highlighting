@@ -288,10 +288,16 @@ class Expressions(HighlightingTest):
             KKKKKK     SAAANNS  SAAANNS  SAAANNS
             """)
 
-    def test_nested_parentheses(self):
+    def test_nested_brackets(self):
         self.check("""
             .param a=((1+x)*(y+2)) b=1
             PPPPPP AASSNSSSSSSSNSS AAN
+            .param a={{1+x}*{y+2}} b=1
+            PPPPPP AASSNSSSSSSSNSS AAN
+            .param a={x*{y
+            PPPPPP AASSSSS
+            + *2}*3} b=1
+            P SNSSNS AAN
             """)
 
     def test_comparisons(self):
@@ -354,6 +360,10 @@ class Expressions(HighlightingTest):
             EE N P
             V(b) \
             SSSS P
+            @a \
+               P
+            &b \
+               P
             .5 \
             NN P
             x
@@ -362,16 +372,16 @@ class Expressions(HighlightingTest):
             TT        NN
             .param a='x \
             PPPPPP AASS P
-            ' b=1
-            S AAN
+            && y' b=1
+            SS SS AAN
             """)
 
     def test_missing_end(self):
-        for start in ("a=(1", "a='1", 'a="1', "a={1", "a=[1"):
+        for start in ("a=(1", "a='1", 'a="1', "a={1", "a=[1", "a=((1", "a={{1"):
             with self.subTest(start):
                 self.check(f"""
                     .param {start}
-                    PPPPPP AASN
+                    PPPPPP AA{"S" * (len(start) - 3)}N
                     R1 in out 1k
                     TT        NN
                     """)
@@ -387,6 +397,34 @@ class Statements(HighlightingTest):
                       {letter}abc in out x
                       TTTT
                     """)
+
+    def test_element_names_with_symbols(self):
+        self.check(r"""
+            R#1 in out 1k
+            TTT        NN
+            X§U1 in out amp
+            TTTT
+              XI0/M1<3> d g s b nch
+              TTTTTTTTT
+            I0\<3\> (in out) buffer
+            TTTTTTT SSS SSSS
+            C1;note
+            TTCCCCC
+            M#1\
+            TTTP
+              (d g s b) nch
+              SS S S SS
+            """)
+
+    def test_attribute_is_not_an_element(self):
+        self.check("""
+            W=1u
+            AANN
+              W=1u
+              AANN
+              W = 1u
+              A A NN
+            """)
 
     def test_function_is_not_an_element(self):
         self.check("""
@@ -432,6 +470,126 @@ class Statements(HighlightingTest):
                     {command} "a/b.c" d
                     {"P" * len(command)} FFFFFFF
                     """)
+
+
+class LTspice(HighlightingTest):
+    def test_special_functions(self):
+        for name in ("AND BUF COUNTER DFLOP INV MODULATE MODULATOR OR OTA PHASEDET SAMPLEHOLD SCHMITT SCHMTBUF SCHMTINV "
+                     "SRFLOP VARISTOR XOR").split():
+            with self.subTest(name):
+                self.check(f"""
+                    A1 in 0 0 0 0 0 out 0 {name} Td=1n
+                    TT    N N N N N     N {"E" * len(name)} AAANN
+                      a§x in 0 0 0 0 0 out 0 {name.lower()};note
+                      TTT    N N N N N     N {"E" * len(name)}CCCCC
+                    """)
+
+    def test_special_function_comes_after_eight_nodes(self):
+        self.check("""
+            A1 in out AND
+            TT
+            A1 1 2 3 4 5 6 7 AND
+            TT N N N N N N N
+            A1 1 2 3 4 5 6 7 8 9 AND
+            TT N N N N N N N N N
+            X1 1 2 3 4 5 6 7 8 AND W=1u
+            TT N N N N N N N N     AANN
+            A1 1 2 3 4 5 6 7 8 AND2
+            TT N N N N N N N N
+            A1 1 2 3 4 5 6 ; 8 AND
+            TT N N N N N N CCCCCCC
+            """)
+
+    def test_nodes_with_the_name_of_a_special_function(self):
+        self.check("""
+            A1 AND OR 0 0 0 0 XOR 0 AND ; OR
+            TT        N N N N     N EEE CCCC
+            """)
+
+    def test_nodes_of_a_special_function(self):
+        self.check("""
+            A1 {2*a} { b + {c} } bl<3> 4 5 6 7 8 OTA linear g=1u
+            TT SNSSS S S S SSS S   SSS N N N N N EEE        AANN
+            A1 {a ; } 2 3 4 5 6 7 8 AND
+            TT SS CCCCCCCCCCCCCCCCCCCCC
+            R1 in out 1k
+            TT        NN
+            """)
+
+    def test_controlled_sources(self):
+        self.check("""
+            E1 out 0 LAPLACE {V(in)} = {1/(1+s)}
+            TT     N EEEEEEE SSSSSSS   SNSSNSSSS
+            E1 out 0 TABLE {V(in)} = (0,1) (2,3)
+            TT     N EEEEE SSSSSSS   SNSNS SNSNS
+            E1 out 0 FREQ {V(in)} = (1k,0,0)
+            TT     N EEEE SSSSSSS   SNNSNSNS
+            E1 out 0 VALUE {V(in)}
+            TT     N EEEEE SSSSSSS
+            E1 out 0 VALUE={V(in)}
+            TT     N AAAAAASSSSSSS
+            G1 out 0 POLY(1) in 0 0 1
+            TT     N EEEESNS    N N N
+            G1 out 0 in 0 table(0 1 2 3)
+            TT     N    N EEEEESN N N NS
+            R1 freq poly 1k table value
+            TT           NN
+            """)
+
+    def test_sine(self):
+        self.check("""
+            V1 in 0 SINE(0 1 1k) AC 1
+            TT    N EEEESN N NNS EE N
+            """)
+
+    def test_parameters_of_a_subcircuit(self):
+        self.check("""
+            .subckt amp in out params: gain=10
+            KKKKKKK            PPPPPPP AAAAANN
+            X1 in out amp PARAMS:gain=5
+            TT            PPPPPPPAAAAAN
+            X1 in myparams: out amp
+            TT
+            """)
+
+    def test_commands(self):
+        commands = {
+            "K": "endmach endmachine fra mach machine net opt opts wave",
+            "P": "backanno ferret funcs loadbias loadstate nodealias output params parma rule savebias savestate state text",
+        }
+        for letter, names in commands.items():
+            for name in names.split():
+                with self.subTest(name):
+                    self.check(f"""
+                        .{name} x
+                        {letter * (len(name) + 1)}
+                        """)
+
+    def test_state_machine(self):
+        self.check("""
+            .machine
+            KKKKKKKK
+            .state low 0
+            PPPPPP     N
+            .rule * low V(in)<.5
+            PPPPP       SSSSS NN
+            .output (out) state
+            PPPPPPP SSSSS
+            .endmachine
+            KKKKKKKKKKK
+            """)
+
+    def test_frequency_response_analysis(self):
+        self.check("""
+            V1 in 0 SIN(0 1 1k
+            TT    N EEESN N NN
+            @1 out fb fstart=1k
+            TT        AAAAAAANN
+            &1 out 0 fb 0 fra=@1
+            TT     N    N AAAA
+            .fra tstop=2m
+            KKKK AAAAAANN
+            """)
 
 
 class Spectre(HighlightingTest):

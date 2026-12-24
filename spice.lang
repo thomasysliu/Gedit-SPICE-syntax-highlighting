@@ -32,7 +32,7 @@
 
 				<!-- The next statement starts, so a missing ) or quote does not affect it. Other lines (+ lines, comments
 				     and blank lines) can be in the middle of a statement. -->
-				<define-regex id="next-statement">^(?=[ \t]*[a-z.])</define-regex>
+				<define-regex id="next-statement">^(?=[ \t]*[a-z.@&amp;])</define-regex>
 
 				<!-- Comments -->
 				<!-- The first line is the title, except in library files, which start with a command (but .TITLE is a title) -->
@@ -63,7 +63,7 @@
 				     after the blanks, if the line is indented). -->
 				<context id="line-continue-backslash">
 					<start>\\+[ \t]*$</start>
-					<end>^[ \t]+|^(?![a-z.])|(?!^|$)|(?&lt;![\\\s])$</end>
+					<end>^[ \t]+|^(?![a-z.@&amp;])|(?!^|$)|(?&lt;![\\\s])$</end>
 
 					<include>
 						<context sub-pattern="0" where="start" style-ref="preprocessor"/>
@@ -155,6 +155,7 @@
 						<context ref="line-continue"/>
 						<context ref="line-continue-backslash"/>
 						<context ref="escaped-character"/>
+						<context ref="param-value3"/>
 						<context ref="bus-index"/>
 						<context ref="attribute-name" />
 					</include>
@@ -189,6 +190,11 @@
 						<context ref="bus-index"/>
 						<context ref="attribute-name" />
 					</include>
+				</context>
+
+				<!-- Parameters of a sub-circuit in LTspice and PSpice -->
+				<context id="params" style-ref="preprocessor">
+					<match>\bparams:</match>
 				</context>
 
 				<!-- Attribute Names. Not a comparison (a==1). -->
@@ -267,6 +273,16 @@
 					<keyword>lprint</keyword>
 					<keyword>stim</keyword>
 					<keyword>width</keyword>
+					<!-- LTspice -->
+					<keyword>opt</keyword>
+					<keyword>opts</keyword>
+					<keyword>net</keyword>
+					<keyword>fra</keyword>
+					<keyword>wave</keyword>
+					<keyword>mach</keyword>
+					<keyword>machine</keyword>
+					<keyword>endmach</keyword>
+					<keyword>endmachine</keyword>
 				</context>
 
 				<!-- Spectre Statements, which have no dot -->
@@ -302,53 +318,71 @@
 					<match>(?&lt;=})[ \t]*else\b</match>
 				</context>
 
-				<!-- Elements: the first word of a line, unless it is a function such as PULSE( -->
+				<!-- Elements: the first word of a line, unless it is a function such as PULSE( or an attribute such as W=.
+				     This is the part after the first letter. It can have symbols (R#1, X§U1, XI0/M1&lt;3&gt;), but a \ at
+				     the end of a line is not part of it. -->
+				<define-regex id="element-name">([^\s(),;='"{}\\]|\\(?=[^\s\\]))*+(?!\(|[ \t]*=)</define-regex>
+
+				<!-- Special functions in LTspice, such as gates. The type comes after eight nodes. A node can have the name
+				     of a type, so the type is the last one on the line. If a comment hides it, this ends at the next line. -->
+				<define-regex id="special-function">(and|buf|counter|dflop|inv|modulat(e|or)|or|ota|phasedet|samplehold|schmitt|schmtbuf|schmtinv|srflop|varistor|xor)(?![^\s;])</define-regex>
+				<context id="special-functions">
+					<start>^[ \t]*a\%{element-name}(?=([ \t]+({[^{}]*({[^{}]*}[^{}]*)*}|[^\s{;]+)){8}[ \t]+\%{special-function})</start>
+					<end>\%{special-function}(?![^;]*[ \t]\%{special-function})|^</end>
+
+					<include>
+						<context sub-pattern="0" where="start" style-ref="type"/>
+						<context sub-pattern="0" where="end" style-ref="escaped-character"/>
+						<context ref="values"/>
+						<context ref="bus-index"/>
+						<context ref="param-value3"/>
+					</include>
+				</context>
+
 				<!-- Sources -->
 				<context id="sources" style-ref="type">
 					<prefix>^[ \t]*</prefix>
-					<suffix>\%](?!\()</suffix>
-					<keyword>v\w*</keyword>
-					<keyword>i\w*</keyword>
-					<keyword>e\w*</keyword><!-- VCVS -->
-					<keyword>f\w*</keyword><!-- CCCS -->
-					<keyword>g\w*</keyword><!-- VCCS -->
-					<keyword>h\w*</keyword><!-- CCVS -->
-					<keyword>b\w*</keyword><!-- Behavioral source, or IBIS buffer in HSPICE -->
-					<keyword>p\w*</keyword><!-- Port in HSPICE, or coupled lines in ngspice -->
-				</context>
-				
-				<!-- Switch Source (had to be separated because of conflicts with sin and sffm. -->
-				<context id="sources-switch" style-ref="type">
-					<match>^[ \t]*(S|s)\w+\s</match>
+					<suffix>\%{element-name}</suffix>
+					<keyword>v</keyword>
+					<keyword>i</keyword>
+					<keyword>e</keyword><!-- VCVS -->
+					<keyword>f</keyword><!-- CCCS -->
+					<keyword>g</keyword><!-- VCCS -->
+					<keyword>h</keyword><!-- CCVS -->
+					<keyword>b</keyword><!-- Behavioral source, or IBIS buffer in HSPICE -->
+					<keyword>p</keyword><!-- Port in HSPICE, or coupled lines in ngspice -->
+					<keyword>s</keyword><!-- Voltage-controlled switch -->
+					<keyword>@</keyword><!-- Frequency response analyzer in LTspice -->
+					<keyword>&amp;</keyword><!-- Frequency response analysis probe in LTspice -->
 				</context>
 				
 				<!-- Passive Components -->
 				<context id="passives" style-ref="type">
 					<prefix>^[ \t]*</prefix>
-					<suffix>\%](?!\()</suffix>
-					<keyword>r\w*</keyword>
-					<keyword>c\w*</keyword>
-					<keyword>l\w*</keyword>
-					<keyword>k\w*</keyword>
-					<keyword>y\w*</keyword>
-					<keyword>t\w*</keyword>
-					<keyword>o\w*</keyword><!-- Lossy transmission line -->
-					<keyword>u\w*</keyword><!-- Lossy transmission line -->
-					<keyword>w\w*</keyword><!-- Lossy transmission line in HSPICE, or current-controlled switch -->
+					<suffix>\%{element-name}</suffix>
+					<keyword>r</keyword>
+					<keyword>c</keyword>
+					<keyword>l</keyword>
+					<keyword>k</keyword>
+					<keyword>y</keyword>
+					<keyword>t</keyword>
+					<keyword>o</keyword><!-- Lossy transmission line -->
+					<keyword>u</keyword><!-- Lossy transmission line -->
+					<keyword>w</keyword><!-- Lossy transmission line in HSPICE, or current-controlled switch -->
 				</context>
 				
 				<!-- Active Components -->
 				<context id="actives" style-ref="type">
 					<prefix>^[ \t]*</prefix>
-					<suffix>\%](?!\()</suffix>
-					<keyword>d\w*</keyword>
-					<keyword>q\w*</keyword>
-					<keyword>m\w*</keyword>
-					<keyword>j\w*</keyword>
-					<keyword>x\w*</keyword>
-					<keyword>z\w*</keyword><!-- MESFET -->
-					<keyword>a\w*</keyword><!-- Code model in ngspice -->
-					<keyword>n\w*</keyword><!-- Verilog-A device in ngspice -->
+					<suffix>\%{element-name}</suffix>
+					<keyword>d</keyword>
+					<keyword>q</keyword>
+					<keyword>m</keyword>
+					<keyword>j</keyword>
+					<keyword>x</keyword>
+					<keyword>z</keyword><!-- MESFET -->
+					<keyword>a</keyword><!-- Code model in ngspice, or special function in LTspice -->
+					<keyword>n</keyword><!-- Verilog-A device in ngspice -->
 				</context>
 
 				<!-- Commands -->
@@ -390,6 +424,21 @@
 					<keyword>icm</keyword>
 					<keyword>ebd</keyword>
 					<keyword>pkg</keyword>
+					<!-- LTspice -->
+					<keyword>params</keyword>
+					<keyword>parma</keyword><!-- This spelling is intended, the file that comes with GtkSourceView also has it -->
+					<keyword>funcs</keyword>
+					<keyword>text</keyword>
+					<keyword>state</keyword>
+					<keyword>rule</keyword>
+					<keyword>output</keyword>
+					<keyword>savebias</keyword>
+					<keyword>loadbias</keyword>
+					<keyword>savestate</keyword>
+					<keyword>loadstate</keyword>
+					<keyword>nodealias</keyword>
+					<keyword>backanno</keyword>
+					<keyword>ferret</keyword>
 				</context>
 				
 				<!-- Functions -->
@@ -405,7 +454,9 @@
 					<keyword>dc</keyword>
 					<keyword>dec</keyword>
 					<keyword>exp</keyword>
+					<keyword>freq(?=[ \t]*{)</keyword>
 					<keyword>int</keyword>
+					<keyword>laplace</keyword>
 					<keyword>lin</keyword>
 					<keyword>log</keyword>
 					<keyword>log10</keyword>
@@ -414,6 +465,7 @@
 					<keyword>max</keyword>
 					<keyword>min</keyword>
 					<keyword>oct</keyword>
+					<keyword>poly(?=[ \t]*\()</keyword>
 					<keyword>pow</keyword>
 					<keyword>pulse</keyword>
 					<keyword>pwl</keyword>
@@ -422,10 +474,13 @@
 					<keyword>sgn</keyword>
 					<keyword>sign</keyword>
 					<keyword>sin</keyword>
+					<keyword>sine</keyword>
 					<keyword>sinh</keyword>
 					<keyword>sqrt</keyword>
+					<keyword>table(?=[ \t]*[({])</keyword>
 					<keyword>tan</keyword>
 					<keyword>tanh</keyword>
+					<keyword>value(?=[ \t]*{)</keyword>
 				</context>
 			</include>
 		</context>

@@ -36,7 +36,7 @@ This language definition file uses version 2.0 of the format specification, so i
 
 ## Supported Extensions
 
-The following extensions are supported by this syntax definition file, which includes definitions for SPICE, HSpice, Spectre, SpiceOpus, ngspice, gnucap and others.
+The following extensions are supported by this syntax definition file, which includes definitions for SPICE, HSpice, LTspice, Spectre, SpiceOpus, ngspice, gnucap and others.
 
   * Models: `mdl`, `mod`
   * Libraries and includes: `lib`, `inc`
